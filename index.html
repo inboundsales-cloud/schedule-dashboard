@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>出張・配置管理ボード</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#e8e8ec;display:flex;align-items:center;justify-content:center;font-family:'Inter','Noto Sans JP',sans-serif}
+:root{--navy:#1a2744;--gold:#c8a040;--green:#2e9e68;--red:#d44444;--blue:#2c72c7;--bg:#f7f7f9;--card:#ffffff;--border:#e4e4ee;--border2:#d0d0e0;--text:#1a1a2e;--text2:#5a5a72;--text3:#9898aa}
+#app{width:100vw;height:56.25vw;max-height:100vh;max-width:177.78vh;display:flex;flex-direction:column;overflow:hidden;font-size:clamp(7px,0.85vw,12px);background:var(--bg)}
+#header{background:var(--navy);padding:0.4em 1.2em;display:flex;align-items:center;gap:1em;flex-shrink:0;border-bottom:2px solid var(--gold)}
+.hdr-title{font-size:1.4em;font-weight:800;color:#fff;letter-spacing:0.08em}
+.hdr-date{font-size:1em;color:rgba(255,255,255,0.7)}
+.hdr-badge{background:var(--gold);color:#000;padding:0.18em 0.7em;border-radius:4px;font-size:0.82em;font-weight:700}
+.hdr-status{font-size:0.7em;color:rgba(255,255,255,0.5)}
+.hdr-refresh{margin-left:auto;font-size:0.72em;padding:0.28em 0.75em;border:1px solid rgba(255,255,255,0.3);border-radius:4px;background:transparent;color:rgba(255,255,255,0.7);cursor:pointer}
+.hdr-refresh:hover{background:rgba(255,255,255,0.1);color:#fff}
+#main{display:flex;flex:1;overflow:hidden;padding:0.6em;gap:0.6em}
+#calendar-panel{flex:1.4;display:flex;flex-direction:column;min-width:0}
+.panel-title{font-size:0.95em;font-weight:700;color:var(--navy);letter-spacing:0.06em;padding-bottom:0.3em;border-bottom:2px solid var(--navy);margin-bottom:0.4em;display:flex;align-items:center;gap:0.6em;flex-shrink:0}
+.legend{display:flex;gap:0.6em;margin-left:auto}
+.legend-item{display:flex;align-items:center;gap:0.3em;font-size:0.72em;color:var(--text2)}
+.legend-dot{width:0.8em;height:0.8em;border-radius:2px}
+#cal-wrap{flex:1;background:var(--card);border-radius:8px;border:1px solid var(--border);overflow:hidden;display:flex;flex-direction:column}
+.cal-header{display:grid;grid-template-columns:repeat(7,1fr);background:var(--navy);flex-shrink:0}
+.cal-dow{text-align:center;padding:0.28em 0;font-size:0.7em;font-weight:700;color:rgba(255,255,255,0.8);letter-spacing:0.06em}
+.cal-dow.sun{color:#ff9999}.cal-dow.sat{color:#99bbff}
+.cal-grid{flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(6,1fr);border-left:1px solid var(--border);border-top:1px solid var(--border)}
+.cal-cell{border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:0.12em 0.18em;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.cal-cell.other-month{background:#f9f9fc}
+.cal-cell.today{background:#fffbf0}
+.day-num{font-size:0.72em;font-weight:700;color:var(--text2);line-height:1.3;flex-shrink:0}
+.day-num.sun{color:#cc3333}.day-num.sat{color:#2255cc}
+.day-num.is-today{background:var(--navy);color:#fff;width:1.5em;height:1.5em;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.68em}
+.cal-events{flex:1;overflow:hidden;display:flex;flex-direction:column;gap:1px;margin-top:1px}
+.cal-ev{font-size:0.6em;padding:1px 3px;border-radius:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45;flex-shrink:0}
+.ev-kinko{background:#dbeafe;color:#1a4f8a;border-left:2px solid #2c72c7}
+.ev-shurui{background:#f0f0f5;color:#44445a;border-left:2px solid #888}
+#catch-panel{flex:1;display:flex;flex-direction:column;min-width:0}
+.catch-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);gap:0.4em;margin-top:0.4em}
+.catch-card{background:var(--card);border-radius:8px;border:1px solid var(--border);overflow:hidden;display:flex;flex-direction:column}
+.cc-head{padding:0.28em 0.55em;font-size:0.8em;font-weight:700;color:#fff;flex-shrink:0}
+.cc-0{background:#92400e}.cc-1{background:#c2410c}.cc-2{background:#1d4ed8}.cc-3{background:#15803d}
+.cc-4{background:#6d28d9}.cc-5{background:#be185d}.cc-6{background:#b91c1c}.cc-7{background:#374151}
+.cc-body{flex:1;padding:0.25em 0.45em;display:flex;flex-wrap:wrap;gap:0.2em;align-content:flex-start;overflow:hidden}
+.m-tag{background:#f0f0f8;border:1px solid var(--border2);border-radius:3px;padding:0.12em 0.38em;font-size:0.72em;color:var(--text);font-weight:500}
+.no-data{font-size:0.7em;color:var(--text3)}
+.loading-wrap{display:flex;align-items:center;justify-content:center;flex:1;flex-direction:column;gap:0.5em;color:var(--text3)}
+.spinner{width:1.8em;height:1.8em;border:3px solid var(--border);border-top-color:var(--navy);border-radius:50%;animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <div class="hdr-title">📅 出張・配置管理ボード</div>
+    <div class="hdr-date" id="hdr-date"></div>
+    <div class="hdr-badge" id="hdr-month"></div>
+    <div class="hdr-status" id="hdr-status"></div>
+    <button class="hdr-refresh" onclick="loadAll()">↻ 更新</button>
+  </div>
+  <div id="main">
+    <div id="calendar-panel">
+      <div class="panel-title">
+        出張カレンダー
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#2c72c7"></div>金消契約</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#888"></div>書類回収</div>
+        </div>
+      </div>
+      <div id="cal-wrap">
+        <div class="cal-header">
+          <div class="cal-dow sun">日</div><div class="cal-dow">月</div><div class="cal-dow">火</div>
+          <div class="cal-dow">水</div><div class="cal-dow">木</div><div class="cal-dow">金</div>
+          <div class="cal-dow sat">土</div>
+        </div>
+        <div class="cal-grid" id="cal-grid">
+          <div class="loading-wrap" style="grid-column:1/-1;grid-row:1/-1"><div class="spinner"></div><span>読み込み中...</span></div>
+        </div>
+      </div>
+    </div>
+    <div id="catch-panel">
+      <div class="panel-title">今日のキャッチセールス配置</div>
+      <div class="catch-grid" id="catch-grid">
+        <div class="loading-wrap" style="grid-column:1/-1"><div class="spinner"></div><span>読み込み中...</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+const DB_CAL  = '39c368b39ccb49e2a12c50207168ddce';
+const DB_CATCH= '84609900fe0e4400b78ba74984df76bd';
+const LOCS    = ['淀屋橋','名古屋駅','JR大阪駅','パナソニックスタジアム','中之島','茶屋町','新大阪駅','尼崎駅'];
+
+function isoDate(d){ return d.toISOString().slice(0,10); }
+function today(){ return new Date(); }
+
+function initHeader(){
+  const d=today();
+  document.getElementById('hdr-date').textContent=d.toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+  document.getElementById('hdr-month').textContent=(d.getMonth()+1)+'月';
+}
+
+async function queryNotion(dbId, filter){
+  const body={page_size:100};
+  if(filter) body.filter=filter;
+  const r=await fetch('/api/notion',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({dbId, filter})
+  });
+  if(!r.ok) throw new Error('サーバーエラー '+r.status);
+  return r.json();
+}
+
+function getProp(page, name){
+  const p=page.properties[name];
+  if(!p) return '';
+  if(p.type==='title') return p.title.map(t=>t.plain_text).join('');
+  if(p.type==='rich_text') return p.rich_text.map(t=>t.plain_text).join('');
+  if(p.type==='select') return p.select?.name||'';
+  if(p.type==='date') return p.date?.start||'';
+  return '';
+}
+
+function buildCalendar(events){
+  const d=today();
+  const year=d.getFullYear(), month=d.getMonth();
+  const todayStr=isoDate(d);
+  const firstDay=new Date(year,month,1).getDay();
+  const daysInMonth=new Date(year,month+1,0).getDate();
+  const daysInPrev=new Date(year,month,0).getDate();
+
+  const evMap={};
+  for(const ev of events){
+    const ds=getProp(ev,'日付').slice(0,10);
+    if(!ds) continue;
+    if(!evMap[ds]) evMap[ds]=[];
+    evMap[ds].push(ev);
+  }
+
+  const grid=document.getElementById('cal-grid');
+  grid.innerHTML='';
+
+  for(let i=0;i<42;i++){
+    const cell=document.createElement('div');
+    cell.className='cal-cell';
+    let dayNum, dateStr, isOther=false;
+    const dow=i%7;
+
+    if(i<firstDay){
+      dayNum=daysInPrev-(firstDay-1-i);
+      dateStr=isoDate(new Date(year,month-1,dayNum));
+      isOther=true;
+    } else if(i-firstDay<daysInMonth){
+      dayNum=i-firstDay+1;
+      dateStr=isoDate(new Date(year,month,dayNum));
+    } else {
+      dayNum=i-firstDay-daysInMonth+1;
+      dateStr=isoDate(new Date(year,month+1,dayNum));
+      isOther=true;
+    }
+
+    if(isOther) cell.classList.add('other-month');
+    if(dateStr===todayStr) cell.classList.add('today');
+
+    const numEl=document.createElement('div');
+    if(dateStr===todayStr){
+      numEl.className='day-num is-today';
+    } else {
+      numEl.className='day-num'+(dow===0?' sun':dow===6?' sat':'');
+    }
+    numEl.textContent=dayNum;
+    cell.appendChild(numEl);
+
+    if(evMap[dateStr]){
+      const box=document.createElement('div');
+      box.className='cal-events';
+      for(const ev of evMap[dateStr]){
+        const shurui=getProp(ev,'種別');
+        const tanto=getProp(ev,'担当者名');
+        const yuki=getProp(ev,'行き先');
+        const dt=getProp(ev,'日付');
+        const jikan=dt.length>10?dt.slice(11,16):'';
+        const el=document.createElement('div');
+        el.className='cal-ev '+(shurui==='金消契約'?'ev-kinko':'ev-shurui');
+        el.textContent=(jikan?jikan+' ':'')+tanto+(yuki?' ('+yuki+')':'');
+        el.title=shurui+' '+tanto+' '+yuki+(jikan?' '+jikan:'');
+        box.appendChild(el);
+      }
+      cell.appendChild(box);
+    }
+    grid.appendChild(cell);
+  }
+}
+
+function buildCatch(entries){
+  const grid=document.getElementById('catch-grid');
+  grid.innerHTML='';
+  const locMap={};
+  for(const loc of LOCS) locMap[loc]=[];
+  for(const e of entries){
+    const loc=getProp(e,'配置場所');
+    const tanto=getProp(e,'担当者名');
+    if(loc && locMap[loc]!==undefined && tanto) locMap[loc].push(tanto);
+  }
+  LOCS.forEach((loc,idx)=>{
+    const card=document.createElement('div');
+    card.className='catch-card';
+    const head=document.createElement('div');
+    head.className='cc-head cc-'+idx;
+    head.textContent=loc;
+    card.appendChild(head);
+    const body=document.createElement('div');
+    body.className='cc-body';
+    if(locMap[loc].length===0){
+      const s=document.createElement('span');
+      s.className='no-data';
+      s.textContent='予定なし';
+      body.appendChild(s);
+    } else {
+      for(const m of locMap[loc]){
+        const tag=document.createElement('span');
+        tag.className='m-tag';
+        tag.textContent=m;
+        body.appendChild(tag);
+      }
+    }
+    card.appendChild(body);
+    grid.appendChild(card);
+  });
+}
+
+async function loadAll(){
+  document.getElementById('hdr-status').textContent='更新中...';
+  try{
+    const d=today();
+    const first=isoDate(new Date(d.getFullYear(),d.getMonth(),1));
+    const last=isoDate(new Date(d.getFullYear(),d.getMonth()+1,0));
+    const [calData,catchData]=await Promise.all([
+      queryNotion(DB_CAL,{and:[
+        {property:'日付',date:{on_or_after:first}},
+        {property:'日付',date:{on_or_before:last}}
+      ]}),
+      queryNotion(DB_CATCH,{property:'日付',date:{equals:isoDate(d)}})
+    ]);
+    buildCalendar(calData.results||[]);
+    buildCatch(catchData.results||[]);
+    document.getElementById('hdr-status').textContent='更新 '+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
+  } catch(e){
+    document.getElementById('hdr-status').textContent='エラー: '+e.message;
+  }
+}
+
+initHeader();
+loadAll();
+setInterval(loadAll,5*60*1000);
+</script>
+</body>
+</html>
